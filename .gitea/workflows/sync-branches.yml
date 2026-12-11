@@ -1,0 +1,80 @@
+# Branch-by-branch sync between this repository on the NAS and GitHub, one direction per branch.
+# For a repository that somebody else maintains on GitHub (scenario 7): the shared branches follow
+# GitHub, our own branch is written on the NAS and follows to GitHub. Never --force, never --mirror,
+# fast-forward only; a branch that diverged fails the run (red) and nothing is overwritten.
+#   PULL_BRANCHES  GitHub -> NAS: the NAS branch is fast-forwarded to GitHub (created if missing).
+#                  A NAS branch that is ahead of, or diverged from, GitHub fails the run.
+#   PUSH_BRANCHES  NAS -> GitHub: the GitHub branch is fast-forwarded to the NAS (created if missing).
+#                  A GitHub branch that is ahead of, or diverged from, the NAS fails the run.
+# Space-separated branch names (case sensitive). Branches not listed, tags and releases are left alone.
+# `gitea.sh sync-branches-add` fills the three placeholders below; edit the lists here to change them
+# (keep `on.push.branches` equal to PUSH_BRANCHES; a push to a pulled branch is not a trigger).
+# Needs the secret GH_SYNC_TOKEN (user or organization level, access to the GitHub repository) and a
+# runner with label ubuntu-latest. GitHub's repository name is assumed to be the same as here (owner/name).
+# Do not use together with a push mirror (it would force GitHub to equal the NAS) or another sync workflow.
+name: sync-branches
+
+on:
+  push:
+    branches: [gh-pages]
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-branches
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Sync the listed branches
+        env:
+          PULL_BRANCHES: ""
+          PUSH_BRANCHES: "gh-pages"
+          GH_SYNC_TOKEN: ${{ secrets.GH_SYNC_TOKEN }}
+          NAS_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -u; set -o pipefail 2>/dev/null || true
+          nas="${GITEA_INSTANCE_URL:-http://192.168.50.148:30500}"
+          nas_url="${NAS_URL:-http://x-access-token:${NAS_TOKEN}@${nas#http://}/${REPO}.git}"
+          gh_url="${GH_URL:-https://x-access-token:${GH_SYNC_TOKEN}@github.com/${REPO}.git}"
+          work=$(mktemp -d); cd "$work"; git init -q --bare
+          failed=0
+          # sync_one <branch> <pull|push>: source -> destination, fast-forward only
+          sync_one() {
+            b=$1; dir=$2
+            if [ "$dir" = pull ]; then src_url=$gh_url; dst_url=$nas_url; src=GitHub; dst=NAS
+            else src_url=$nas_url; dst_url=$gh_url; src=NAS; dst=GitHub; fi
+            for i in 1 2 3 4; do
+              if ! src_sha=$(git ls-remote "$src_url" "refs/heads/$b" | cut -f1) \
+                || ! dst_sha=$(git ls-remote "$dst_url" "refs/heads/$b" | cut -f1); then
+                echo "[$b] attempt $i: a remote is unreachable, retrying"; sleep $((i * ${SYNC_RETRY_SLEEP:-15})); continue
+              fi
+              if [ -z "$src_sha" ]; then echo "[$b] not on $src yet, nothing to do"; return 0; fi
+              if [ "$src_sha" = "$dst_sha" ]; then echo "[$b] up to date: $src_sha"; return 0; fi
+              if [ -n "$dst_sha" ]; then
+                git fetch -q "$src_url" "+refs/heads/$b:refs/heads/src" && git fetch -q "$dst_url" "+refs/heads/$b:refs/heads/dst" \
+                  || { echo "[$b] attempt $i: fetch failed, retrying"; sleep $((i * ${SYNC_RETRY_SLEEP:-15})); continue; }
+                if ! git merge-base --is-ancestor dst src; then
+                  echo "[$b] $dst has commits $src lacks (ahead or diverged): not overwritten, resolve by hand" >&2; return 1
+                fi
+              else
+                git fetch -q "$src_url" "+refs/heads/$b:refs/heads/src" \
+                  || { echo "[$b] attempt $i: fetch failed, retrying"; sleep $((i * ${SYNC_RETRY_SLEEP:-15})); continue; }
+              fi
+              if git push -q "$dst_url" "refs/heads/src:refs/heads/$b"; then
+                echo "[$b] $dst fast-forwarded to $src $(git rev-parse --short src)"; return 0
+              fi
+              echo "[$b] attempt $i: push failed, retrying"; sleep $((i * ${SYNC_RETRY_SLEEP:-15}))
+            done
+            echo "[$b] sync failed: a push was rejected or a remote is unreachable" >&2; return 1
+          }
+          for b in $PULL_BRANCHES; do sync_one "$b" pull || failed=1; done
+          for b in $PUSH_BRANCHES; do sync_one "$b" push || failed=1; done
+          exit $failed
