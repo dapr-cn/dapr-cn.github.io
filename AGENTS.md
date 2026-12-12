@@ -4,7 +4,7 @@ Guidance for agents working in this repository. `README.md` describes what the r
 
 ## What this repository is
 
-The `gh-pages` output of `dapr-cn/docs`: generated static HTML, assets and sitemaps. It has no source files. The only hand-written files are `README.md` and `AGENTS.md`.
+The `gh-pages` output of `dapr-cn/docs`: generated static HTML, assets and sitemaps. It has no source files. Apart from `README.md`, `AGENTS.md` and `.gitea/workflows/sync-branches.yml`, the tracked files are copied from the `dapr-cn/docs` build.
 
 ## Workflow and remotes
 
@@ -12,6 +12,7 @@ The `gh-pages` output of `dapr-cn/docs`: generated static HTML, assets and sitem
 - The default branch is `gh-pages` (`origin/HEAD`), and it is the branch that is checked out.
 - `origin` is the local Git hub and the working remote. Commit on `gh-pages` and push with `git push origin gh-pages`. The hub relays to the public host.
 - Never push to the `github` remote directly, and never force-push.
+- `.gitea/workflows/sync-branches.yml` syncs `gh-pages` from the hub to GitHub. Do not add a push mirror or a second sync workflow next to it.
 
 ## Rules
 

@@ -12,7 +12,7 @@ Published static site of the Chinese Dapr documentation. The `gh-pages` branch o
 
 ## Building and running
 
-There is nothing to build or test here. Every commit is a deploy of the output of `dapr-cn/docs`, and its message names the source commit, for example `deploy: dapr-cn/docs@<sha>`.
+There is nothing to build or test here. Most commits are a deploy of the output of `dapr-cn/docs`, and its message names the source commit, for example `deploy: dapr-cn/docs@<sha>`. The other commits maintain this repository itself, such as its documentation and the sync workflow.
 
 ## History
 
