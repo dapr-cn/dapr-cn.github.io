@@ -4,7 +4,7 @@ Guidance for agents working in this repository. `README.md` describes what the r
 
 ## What this repository is
 
-The `gh-pages` output of `dapr-cn/docs`: generated static HTML, assets and sitemaps. It has no source files. Apart from `README.md`, `AGENTS.md` and `.gitea/workflows/sync-branches.yml`, the tracked files are copied from the `dapr-cn/docs` build.
+The `gh-pages` output of `dapr-cn/docs`: generated static HTML, assets and sitemaps. It has no source files. Apart from `README.md`, `AGENTS.md`, `.hagicode/project.yaml` and `.gitea/workflows/sync-branches.yml`, the tracked files are copied from the `dapr-cn/docs` build.
 
 ## Workflow and remotes
 
