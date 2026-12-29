@@ -4,10 +4,13 @@ Published static site of the Chinese Dapr documentation. The `gh-pages` branch o
 
 ## What is here
 
-- `en/` and `zh-hans/`: the generated pages for the English and Simplified Chinese sites.
+- The repository root (`concepts/`, `contributing/`, `developing-applications/`, `getting-started/`, `operations/`, `reference/`): the generated pages of the Simplified Chinese site.
+- `en/`: the generated pages of the English site.
+- `zh-hans/`: HTML pages that redirect to `https://docs.dapr.io`, plus its sitemap.
 - `index.html`, `404.html`, `index.xml`, `sitemap.xml`, `robots.txt`: site entry points and metadata.
-- `css/`, `js/`, `webfonts/`, `favicons/`, `images/`: static assets.
+- `css/`, `scss/`, `js/`, `webfonts/`, `favicons/`, `images/`: static assets.
 - `docs/`, `code/`: downloadable files published with the docs (for example the security audit PDFs, dashboard JSON files, and YAML config samples).
+- `presentations/`: slide decks (PDF and ZIP).
 - `.nojekyll`: keeps GitHub Pages from running Jekyll on the output.
 
 ## Building and running
